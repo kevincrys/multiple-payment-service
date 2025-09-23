@@ -1,0 +1,655 @@
+# Payment Integration Platform - Cursor Rules
+
+## ��� Visão Geral do Projeto
+Este é um projeto de API de pagamentos flexível que suporta múltiplos fornecedores (gateways), seguindo os princípios SOLID e Clean Code. O projeto utiliza NX para arquitetura de monorepo, AWS Lambda, SQS, SNS, DynamoDB e TypeScript.
+
+## ���️ Arquitetura e Estrutura
+
+### Estrutura de Pastas
+```
+payment-integration-platform/
+├── apps/                    # Aplicações (microserviços)
+│   ├── api-gateway/        # Gateway principal da API
+│   ├── payment-processor/  # Processador de pagamentos
+│   ├── reconciliation/     # Reconciliação de pagamentos
+│   ├── refund-processor/   # Processador de reembolsos
+│   └── webhook-handler/    # Manipulador de webhooks
+├── libs/                   # Bibliotecas compartilhadas
+│   ├── shared/            # Código compartilhado
+│   │   ├── domain/        # Entidades, value objects, enums
+│   │   ├── application/   # Casos de uso e interfaces
+│   │   └── infrastructure/ # Implementações concretas
+│   ├── payment-gateways/  # Integrações com gateways
+│   ├── notifications/     # Sistema de notificações
+│   └── security/          # Segurança e autenticação
+└── infrastructure/        # Infraestrutura como código
+    └── cloudformation/    # Templates CloudFormation
+```
+
+## ��� Regras de Desenvolvimento
+
+### 1. Princípios SOLID
+- **S**ingle Responsibility: Cada classe deve ter uma única responsabilidade
+- **O**pen/Closed: Aberto para extensão, fechado para modificação
+- **L**iskov Substitution: Subtipos devem ser substituíveis por seus tipos base
+- **I**nterface Segregation: Interfaces específicas são melhores que genéricas
+- **D**ependency Inversion: Dependa de abstrações, não de implementações concretas
+
+### 2. Clean Code
+- Nomes descritivos e significativos
+- Funções pequenas e com propósito único
+- Comentários apenas quando necessário
+- Evitar duplicação de código (DRY)
+- Tratamento adequado de erros
+
+### 3. Padrões de Código
+
+#### Interfaces Primeiro
+```typescript
+// ✅ SEMPRE comece com interfaces
+export interface IPaymentGateway {
+  processPayment(payment: Payment): Promise<PaymentResult>;
+  refundPayment(paymentId: string): Promise<RefundResult>;
+}
+
+// ✅ Depois crie classes abstratas
+export abstract class BasePaymentGateway implements IPaymentGateway {
+  abstract processPayment(payment: Payment): Promise<PaymentResult>;
+  abstract refundPayment(paymentId: string): Promise<RefundResult>;
+  
+  protected validatePayment(payment: Payment): void {
+    // Lógica comum de validação
+  }
+}
+
+// ✅ Por fim, implementações concretas
+export class StripeGateway extends BasePaymentGateway {
+  async processPayment(payment: Payment): Promise<PaymentResult> {
+    // Implementação específica do Stripe
+  }
+}
+```
+
+#### Enums ao invés de Strings
+```typescript
+// ✅ Use enums
+export enum PaymentStatus {
+  PENDING = 'PENDING',
+  PROCESSED = 'PROCESSED',
+  FAILED = 'FAILED',
+  CANCELLED = 'CANCELLED',
+  REFUNDED = 'REFUNDED'
+}
+
+// ❌ Evite strings literais
+const status = 'PENDING'; // Não faça isso
+```
+
+#### Value Objects
+```typescript
+// ✅ Use value objects para conceitos de domínio
+export class Money {
+  constructor(
+    private readonly amount: number,
+    private readonly currency: Currency
+  ) {
+    this.validate();
+  }
+  
+  private validate(): void {
+    if (this.amount < 0) throw new Error('Amount cannot be negative');
+  }
+}
+```
+
+### 4. Estrutura de Arquivos
+
+#### Domain Layer (libs/shared/domain/)
+```
+domain/
+├── entities/           # Entidades de domínio
+├── value-objects/      # Objetos de valor
+├── enums/             # Enums do domínio
+├── errors/            # Erros customizados
+└── interfaces/        # Interfaces de domínio
+```
+
+#### Application Layer (libs/shared/application/)
+```
+application/
+├── use-cases/         # Casos de uso
+├── interfaces/        # Interfaces de aplicação
+├── dtos/             # Data Transfer Objects
+└── services/         # Serviços de aplicação
+```
+
+#### Infrastructure Layer (libs/shared/infrastructure/)
+```
+infrastructure/
+├── repositories/      # Implementações de repositórios
+├── gateways/         # Implementações de gateways
+├── messaging/        # SQS, SNS
+├── database/         # DynamoDB
+└── external/         # APIs externas
+```
+
+### 5. Padrões de Nomenclatura
+
+#### Arquivos e Pastas
+- **kebab-case** para pastas: `payment-processor/`
+- **kebab-case** para arquivos: `payment-service.ts`
+- **PascalCase** para classes: `PaymentService`
+- **camelCase** para funções e variáveis: `processPayment()`
+
+#### Interfaces e Classes
+- Interfaces: `I` + nome: `IPaymentGateway`
+- Classes abstratas: `Base` + nome: `BasePaymentGateway`
+- Enums: `Nome` + `Enum`: `PaymentStatusEnum`
+- Value Objects: Nome descritivo: `Money`, `PaymentId`
+
+### 6. AWS Services
+
+#### Lambda Functions
+- Use TypeScript com `@types/aws-lambda`
+- Implemente handlers com tipagem forte
+- Use middleware para validação e logging
+
+#### SQS (Simple Queue Service)
+- Use para processamento assíncrono
+- Implemente dead letter queues
+- Configure timeouts apropriados
+
+#### SNS (Simple Notification Service)
+- Use para notificações e eventos
+- Implemente diferentes tópicos por tipo de evento
+- Use filtros quando necessário
+
+#### DynamoDB
+- Use single-table design quando possível
+- Implemente GSI (Global Secondary Index) adequadamente
+- Use transactions para operações atômicas
+
+### 7. Testes
+
+#### Estrutura de Testes
+```
+src/
+├── __tests__/
+│   ├── unit/          # Testes unitários
+│   ├── integration/   # Testes de integração
+│   └── e2e/          # Testes end-to-end
+```
+
+#### Padrões de Teste
+- Use AAA (Arrange, Act, Assert)
+- Mock dependências externas
+- Teste casos de sucesso e falha
+- Use factories para criar objetos de teste
+
+### 8. Configuração e Deploy
+
+#### Environment Variables
+- Use variáveis de ambiente para configurações
+- Valide configurações na inicialização
+- Use diferentes ambientes (dev, staging, prod)
+
+#### NX Commands
+```bash
+# Gerar nova aplicação
+nx generate @nx/node:application payment-processor
+
+# Gerar nova biblioteca
+nx generate @nx/js:library shared-domain
+
+# Executar testes
+nx test payment-processor
+
+# Build
+nx build payment-processor
+```
+
+### 9. Logging e Monitoramento
+
+#### Logging
+- Use structured logging (JSON)
+- Inclua correlation IDs
+- Log em diferentes níveis (DEBUG, INFO, WARN, ERROR)
+
+#### Error Handling
+```typescript
+// ✅ Use custom errors
+export class PaymentProcessingError extends Error {
+  constructor(
+    message: string,
+    public readonly paymentId: string,
+    public readonly gateway: PaymentGatewayEnum
+  ) {
+    super(message);
+    this.name = 'PaymentProcessingError';
+  }
+}
+```
+
+### 10. Segurança
+
+#### Validação de Dados
+- Valide todos os inputs
+- Use sanitização para prevenir injection
+- Implemente rate limiting
+
+#### Criptografia
+- Use HTTPS sempre
+- Criptografe dados sensíveis no DynamoDB
+- Use AWS KMS para chaves de criptografia
+
+## ��� Comandos Úteis
+
+### Desenvolvimento
+```bash
+# Instalar dependências
+npm install
+
+# Executar em modo desenvolvimento
+nx serve api-gateway
+
+# Executar todos os testes
+nx run-many --target=test --all
+
+# Lint
+nx lint payment-processor
+```
+
+### Deploy
+```bash
+# Build para produção
+nx build --configuration=production
+
+# Deploy com CloudFormation
+aws cloudformation deploy --template-file infrastructure/cloudformation/template.yaml
+```
+
+## ��� Checklist de Code Review
+
+- [ ] Segue os princípios SOLID
+- [ ] Usa interfaces antes de implementações
+- [ ] Usa enums ao invés de strings literais
+- [ ] Implementa tratamento de erros adequado
+- [ ] Tem testes unitários
+- [ ] Segue padrões de nomenclatura
+- [ ] Documenta APIs públicas
+- [ ] Valida inputs
+- [ ] Usa logging estruturado
+- [ ] Não tem código duplicado
+
+## ��� Fluxo de Desenvolvimento
+
+1. **Criar branch** a partir de `main`
+2. **Implementar** seguindo as regras acima
+3. **Escrever testes** para nova funcionalidade
+4. **Executar lint** e corrigir problemas
+5. **Executar testes** e garantir que passam
+6. **Criar PR** com descrição detalhada
+7. **Code review** seguindo checklist
+8. **Merge** após aprovação
+
+## ��� Recursos Adicionais
+
+- [Clean Code - Robert Martin](https://www.amazon.com/Clean-Code-Handbook-Software-Craftsmanship/dp/0132350882)
+- [SOLID Principles](https://en.wikipedia.org/wiki/SOLID)
+- [AWS Lambda Best Practices](https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html)
+- [NX Documentation](https://nx.dev/)
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/)
+
+## ��� Arquivos de Contexto Adicionais
+Este projeto inclui os seguintes arquivos de contexto que devem ser sempre considerados:
+- `.cursor-examples.md` - Exemplos práticos de implementação
+- `.cursor-instructions.md` - Instruções específicas do projeto
+- `.cursor-workspace.json` - Configuração do workspace
+- `.cursor-settings.json` - Configurações específicas do Cursor
+
+## ��� Configuração Automática
+O Cursor está configurado para automaticamente incluir estes arquivos em todas as consultas através dos arquivos de configuração do VS Code e workspace.
+
+## ��� Dicas de Uso
+1. Sempre consulte os exemplos em `.cursor-examples.md` antes de implementar
+2. Siga as instruções em `.cursor-instructions.md` para manter consistência
+3. Use os comandos NX listados nos arquivos de contexto
+4. Mantenha os padrões de nomenclatura definidos
+
+## ��� GitHub Actions e CI/CD
+
+### 11. GitHub Actions
+- **SEMPRE** crie workflows para CI/CD
+- **SEMPRE** configure testes automatizados
+- **SEMPRE** configure deploy automatizado
+- **SEMPRE** use matriz de Node.js para compatibilidade
+- **SEMPRE** configure cache para dependências
+
+#### Estrutura de Workflows
+```
+.github/
+└── workflows/
+    ├── ci.yml              # Testes e lint
+    ├── deploy-dev.yml      # Deploy para desenvolvimento
+    ├── deploy-staging.yml  # Deploy para staging
+    ├── deploy-prod.yml     # Deploy para produção
+    └── security.yml        # Verificações de segurança
+```
+
+#### Padrões de Workflow
+- Use `actions/checkout@v4` para checkout
+- Use `actions/setup-node@v4` para Node.js
+- Use `actions/cache@v3` para cache de dependências
+- Use `nx-cloud/nx-set-shas@v1` para NX Cloud
+- Use `aws-actions/configure-aws-credentials@v4` para AWS
+
+#### Testes Automatizados
+- Execute testes unitários em PR
+- Execute testes de integração em merge
+- Execute testes E2E em deploy
+- Use cobertura de código mínima de 80%
+- Falhe o build se testes falharem
+
+#### Deploy Automatizado
+- Deploy automático para dev em push para `develop`
+- Deploy para staging em merge para `main`
+- Deploy para produção com aprovação manual
+- Use CloudFormation para infraestrutura
+- Use AWS SAM para Lambda functions
+
+#### Segurança
+- Execute `npm audit` em todos os PRs
+- Execute `npm audit fix` automaticamente
+- Use Dependabot para atualizações
+- Verifique vulnerabilidades com CodeQL
+- Use secrets para credenciais AWS
+
+### 12. Comandos de Deploy
+```bash
+# Deploy para desenvolvimento
+npm run deploy:dev
+
+# Deploy para staging
+npm run deploy:staging
+
+# Deploy para produção
+npm run deploy:prod
+
+# Executar todos os testes
+npm run test:all
+
+# Executar testes com cobertura
+npm run test:coverage
+
+# Executar lint e fix
+npm run lint:fix
+```
+
+## ��� GitHub Actions e CI/CD
+
+### 11. GitHub Actions
+- **SEMPRE** crie workflows para CI/CD
+- **SEMPRE** configure testes automatizados
+- **SEMPRE** configure deploy automatizado
+
+#### Estrutura de Workflows
+```
+.github/
+└── workflows/
+    ├── ci.yml              # Testes e lint
+    └── deploy.yml          # Deploy automático
+```
+
+#### Padrões de Workflow
+- Use `actions/checkout@v4` para checkout
+- Use `actions/setup-node@v4` para Node.js
+- Use cache para dependências
+- Execute testes em PR
+- Deploy automático em merge
+
+#### Comandos de Deploy
+```bash
+# Executar todos os testes
+npm run test:all
+
+# Build para desenvolvimento
+npm run build:dev
+
+# Build para produção
+npm run build:prod
+
+# Deploy (configurar AWS credentials)
+npm run deploy:dev
+npm run deploy:prod
+```
+
+## ��� Semantic Commits
+
+### 12. Padrão de Commits
+- **SEMPRE** use Semantic Commit Messages
+- **SEMPRE** faça commits pequenos e focados
+- **SEMPRE** cada commit deve ter uma única responsabilidade
+- **SEMPRE** use o formato: `<type>(<scope>): <subject>`
+
+#### Tipos de Commit
+- **feat**: Nova funcionalidade para o usuário
+- **fix**: Correção de bug para o usuário
+- **docs**: Mudanças na documentação
+- **style**: Formatação, ponto e vírgula, etc (sem mudança de código)
+- **refactor**: Refatoração de código de produção
+- **test**: Adicionando testes, refatorando testes
+- **chore**: Atualizando tarefas de build, dependências, etc
+
+#### Escopos (Scope)
+- **api**: API Gateway
+- **payment**: Payment Processor
+- **webhook**: Webhook Handler
+- **refund**: Refund Processor
+- **reconciliation**: Reconciliation
+- **domain**: Domain layer
+- **infrastructure**: Infrastructure layer
+- **gateway**: Payment gateways
+- **security**: Security features
+- **ci**: CI/CD
+- **deps**: Dependencies
+
+#### Exemplos de Commits
+```bash
+# ✅ Bons exemplos
+feat(payment): add Stripe payment processing
+fix(api): resolve CORS issue in payment endpoint
+docs: update API documentation for payment flow
+refactor(domain): extract payment validation logic
+test(payment): add unit tests for payment processing
+chore(deps): update AWS SDK to latest version
+style(api): fix linting issues in payment controller
+feat(gateway): add PayPal payment gateway integration
+fix(webhook): handle webhook signature validation
+refactor(infrastructure): improve DynamoDB repository pattern
+
+# ❌ Maus exemplos
+fix: bug fix
+update: stuff
+changes: various
+wip: working on payment
+```
+
+#### Regras de Commit
+1. **Máximo 50 caracteres** no subject
+2. **Sempre em inglês** e presente do indicativo
+3. **Não termine com ponto** no subject
+4. **Use verbos imperativos**: add, fix, update, remove, etc
+5. **Seja específico**: "add payment validation" não "add validation"
+
+#### Estrutura de Commit
+```
+<type>(<scope>): <subject>
+
+<body> (opcional, para commits complexos)
+
+<footer> (opcional, para breaking changes)
+```
+
+#### Exemplos Completos
+```bash
+feat(payment): add payment status tracking
+
+- Add PaymentStatus enum
+- Implement status update logic
+- Add status change events
+- Update payment entity with status methods
+
+BREAKING CHANGE: Payment constructor now requires status parameter
+
+fix(api): resolve payment amount validation
+
+The payment amount validation was not working correctly
+for decimal values. This fix ensures proper validation
+of monetary amounts.
+
+Closes #123
+
+docs: update payment gateway integration guide
+
+- Add Stripe integration examples
+- Update PayPal setup instructions
+- Fix code examples formatting
+```
+
+### 13. Sugestões de Commit
+Quando sugerir commits, sempre forneça:
+
+1. **Mensagem de commit** seguindo o padrão semântico
+2. **Descrição breve** do que foi alterado
+3. **Arquivos modificados** (se relevante)
+4. **Próximos passos** (se necessário)
+
+#### Exemplo de Sugestão
+```bash
+# Commit sugerido:
+feat(domain): add PaymentId value object
+
+# Descrição:
+- Created PaymentId value object with validation
+- Added proper error handling for invalid IDs
+- Implemented equals method for comparison
+- Added toString method for string representation
+
+# Arquivos:
+- libs/shared/domain/src/value-objects/payment-id.ts
+- libs/shared/domain/src/__tests__/payment-id.test.ts
+
+# Próximos passos:
+- Update Payment entity to use PaymentId
+- Add PaymentId to repository interfaces
+```
+
+### 14. Sugestões de Commit Automáticas
+- **SEMPRE** sugira commits pequenos e focados
+- **SEMPRE** use o formato semântico correto
+- **SEMPRE** agrupe mudanças relacionadas no mesmo commit
+- **SEMPRE** separe mudanças não relacionadas em commits diferentes
+
+#### Padrão de Sugestão
+Quando sugerir um commit, sempre inclua:
+
+1. **Mensagem de commit** no formato semântico
+2. **Lista de arquivos** modificados
+3. **Descrição breve** das mudanças
+4. **Próximos passos** (se aplicável)
+
+#### Exemplo de Sugestão Completa
+```bash
+# Commit sugerido:
+feat(domain): add PaymentId value object
+
+# Arquivos modificados:
+- libs/shared/domain/src/value-objects/payment-id.ts
+- libs/shared/domain/src/__tests__/payment-id.test.ts
+
+# Descrição:
+- Created PaymentId value object with validation
+- Added proper error handling for invalid IDs
+- Implemented equals method for comparison
+- Added toString method for string representation
+
+# Próximos passos:
+- Update Payment entity to use PaymentId
+- Add PaymentId to repository interfaces
+- Update payment DTOs to use PaymentId
+```
+
+#### Scripts de Commit Disponíveis
+```bash
+# Usar helper interativo
+npm run commit
+
+# Commits rápidos por tipo
+npm run commit:feat    # feat: 
+npm run commit:fix     # fix: 
+npm run commit:docs    # docs: 
+npm run commit:refactor # refactor: 
+npm run commit:test    # test: 
+npm run commit:chore   # chore: 
+```
+
+#### Validação Automática
+- Husky valida formato do commit
+- Commitlint valida regras semânticas
+- Template de commit configurado no Git
+- Scripts de commit disponíveis no package.json
+
+## ��� Checklist de Desenvolvimento
+
+### 15. Checklist Obrigatório
+- **SEMPRE** consulte o arquivo `.development-checklist.md`
+- **SEMPRE** verifique onde paramos no desenvolvimento
+- **SEMPRE** identifique o próximo passo
+- **SEMPRE** marque as tarefas concluídas
+- **SEMPRE** atualize o progresso geral
+
+#### Como Usar o Checklist
+1. **Antes de começar** - Verifique o status atual
+2. **Durante o desenvolvimento** - Marque tarefas concluídas
+3. **Ao finalizar** - Atualize o progresso
+4. **Sempre** - Consulte o próximo passo
+
+#### Estrutura do Checklist
+- **Fases** - 7 fases principais de desenvolvimento
+- **Tarefas** - Passos pequenos e específicos
+- **Status** - [x] Concluído, [ ] Pendente, [⏳] Em andamento
+- **Progresso** - Percentual por fase e geral
+- **Próximos Passos** - Tarefas imediatas
+
+#### Exemplo de Uso
+```bash
+# Verificar status atual
+cat .development-checklist.md | grep -A 5 "Status Geral"
+
+# Ver próximos passos
+cat .development-checklist.md | grep -A 10 "Próximos Passos Imediatos"
+
+# Marcar tarefa como concluída
+# Editar arquivo e trocar [ ] por [x]
+```
+
+#### Regras de Atualização
+- **Marcar como concluído** quando a tarefa estiver 100% pronta
+- **Atualizar progresso** após completar uma fase
+- **Revisar próximos passos** a cada sessão
+- **Documentar decisões** na seção de notas
+
+### 16. Fluxo de Trabalho
+1. **Consultar checklist** - Ver onde paramos
+2. **Identificar próxima tarefa** - Seguir a ordem do checklist
+3. **Desenvolver** - Seguir as regras do projeto
+4. **Testar** - Garantir que funciona
+5. **Marcar como concluído** - Atualizar checklist
+6. **Commit semântico** - Seguir padrão estabelecido
+7. **Repetir** - Próxima tarefa
+
+### 17. Controle de Qualidade
+- **Nunca pule etapas** - Siga a ordem do checklist
+- **Teste antes de marcar** - Garanta que funciona
+- **Documente mudanças** - Atualize notas se necessário
+- **Mantenha consistência** - Siga os padrões estabelecidos

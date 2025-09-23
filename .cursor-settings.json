@@ -1,0 +1,48 @@
+{
+  "rules": {
+    "alwaysInclude": [
+      ".cursorrules",
+      ".cursor-examples.md"
+    ],
+    "contextFiles": [
+      "package.json",
+      "tsconfig.json",
+      "nx.json"
+    ],
+    "projectStructure": {
+      "apps": "Microserviços da aplicação",
+      "libs": "Bibliotecas compartilhadas",
+      "infrastructure": "Infraestrutura como código"
+    },
+    "codingStandards": {
+      "language": "TypeScript",
+      "architecture": "Clean Architecture + SOLID",
+      "patterns": [
+        "Repository Pattern",
+        "Factory Pattern",
+        "Strategy Pattern",
+        "Observer Pattern"
+      ],
+      "awsServices": [
+        "Lambda",
+        "DynamoDB",
+        "SQS",
+        "SNS",
+        "API Gateway"
+      ]
+    }
+  }
+}
+  },
+  "checklist": {
+    "enabled": true,
+    "file": ".development-checklist.md",
+    "autoCheck": true,
+    "remindOnStart": true
+  },
+  "workflow": {
+    "alwaysCheckChecklist": true,
+    "markCompletedTasks": true,
+    "updateProgress": true
+  }
+}

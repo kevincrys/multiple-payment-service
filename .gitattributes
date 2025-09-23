@@ -1,0 +1,9 @@
+# Arquivos de contexto do Cursor
+.cursorrules linguist-documentation
+.cursor-examples.md linguist-documentation
+.cursor-instructions.md linguist-documentation
+.cursor-workspace.json linguist-generated
+.cursor-settings.json linguist-generated
+
+# Configurações do VS Code
+.vscode/settings.json linguist-generated

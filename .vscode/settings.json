@@ -1,0 +1,30 @@
+{
+  "cursor.general.enableAutoAttach": true,
+  "cursor.general.autoAttachFiles": [
+    ".cursorrules",
+    ".cursor-examples.md",
+    "README.md"
+  ],
+  "cursor.chat.includeWorkspaceFiles": true,
+  "cursor.chat.includeGitignore": false,
+  "cursor.chat.includePatterns": [
+    "**/*.ts",
+    "**/*.js",
+    "**/*.json",
+    "**/*.md",
+    "**/*.yaml",
+    "**/*.yml"
+  ],
+  "cursor.chat.excludePatterns": [
+    "node_modules/**",
+    "dist/**",
+    "build/**",
+    ".git/**",
+    "coverage/**"
+  ],
+  "typescript.preferences.includePackageJsonAutoImports": "auto",
+  "typescript.suggest.autoImports": true,
+  "editor.codeActionsOnSave": {
+    "source.organizeImports": "explicit"
+  }
+}

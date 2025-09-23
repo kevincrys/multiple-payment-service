@@ -1,0 +1,25 @@
+# <type>(<scope>): <subject>
+#
+# <body>
+#
+# <footer>
+
+# Tipos:
+# feat:     Nova funcionalidade para o usuário
+# fix:      Correção de bug para o usuário
+# docs:     Mudanças na documentação
+# style:    Formatação, ponto e vírgula, etc
+# refactor: Refatoração de código de produção
+# test:     Adicionando testes, refatorando testes
+# chore:    Atualizando tarefas de build, dependências, etc
+
+# Escopos:
+# api, payment, webhook, refund, reconciliation, domain, infrastructure, gateway, security, ci, deps
+
+# Exemplos:
+# feat(payment): add Stripe payment processing
+# fix(api): resolve CORS issue in payment endpoint
+# docs: update API documentation for payment flow
+# refactor(domain): extract payment validation logic
+# test(payment): add unit tests for payment processing
+# chore(deps): update AWS SDK to latest version

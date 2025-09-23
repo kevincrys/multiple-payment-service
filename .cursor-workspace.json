@@ -1,0 +1,43 @@
+{
+  "name": "Payment Integration Platform",
+  "description": "API de pagamentos flexível com múltiplos fornecedores",
+  "version": "1.0.0",
+  "context": {
+    "architecture": "Clean Architecture + SOLID Principles",
+    "techStack": [
+      "TypeScript",
+      "NX Monorepo",
+      "AWS Lambda",
+      "DynamoDB",
+      "SQS",
+      "SNS",
+      "API Gateway"
+    ],
+    "patterns": [
+      "Repository Pattern",
+      "Factory Pattern",
+      "Strategy Pattern",
+      "Observer Pattern"
+    ],
+    "rules": {
+      "alwaysUseInterfaces": true,
+      "alwaysUseEnums": true,
+      "alwaysUseAbstractClasses": true,
+      "followSOLID": true,
+      "followCleanCode": true
+    },
+    "fileStructure": {
+      "domain": "libs/shared/domain",
+      "application": "libs/shared/application", 
+      "infrastructure": "libs/shared/infrastructure",
+      "gateways": "libs/payment-gateways",
+      "apps": "apps"
+    }
+  },
+  "autoInclude": [
+    ".cursorrules",
+    ".cursor-examples.md",
+    "package.json",
+    "tsconfig.json"
+  ]
+}
